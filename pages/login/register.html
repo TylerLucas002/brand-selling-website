@@ -104,6 +104,13 @@
     </script>
     <!-- Script Xử lý Logic gọi API -->
     <script>
+        // Nếu đã đăng nhập thì tự động chuyển về trang chủ
+        try {
+            if (localStorage.getItem('user')) {
+                window.location.replace('../../index.html');
+            }
+        } catch (e) {}
+
         const form = document.getElementById('registerForm');
         const alertBox = document.getElementById('authAlert');
         const alertText = document.getElementById('authAlertText');

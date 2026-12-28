@@ -5,35 +5,44 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // --- 1. Xử lý Menu Mobile (Hamburger) ---
 function initMobileMenu() {
-    const menuBtn = document.getElementById('mobile-menu-btn');
-    const closeBtn = document.getElementById('close-mobile-menu');
-    const mobileMenu = document.getElementById('mobile-menu-drawer');
-    const backdrop = document.getElementById('mobile-menu-backdrop');
-
-    if (!menuBtn || !mobileMenu) return;
-
     function openMenu() {
+        const mobileMenu = document.getElementById('mobile-menu-drawer');
+        const backdrop = document.getElementById('mobile-menu-backdrop');
+        if (!mobileMenu) return;
         mobileMenu.classList.remove('translate-x-full'); // Trượt vào
-        backdrop.classList.remove('hidden');
-        setTimeout(() => {
-            backdrop.classList.remove('opacity-0');
-        }, 10);
+        if (backdrop) {
+            backdrop.classList.remove('hidden');
+            setTimeout(() => {
+                backdrop.classList.remove('opacity-0');
+            }, 10);
+        }
         document.body.style.overflow = 'hidden'; // Khóa cuộn trang chính
     }
 
     function closeMenu() {
+        const mobileMenu = document.getElementById('mobile-menu-drawer');
+        const backdrop = document.getElementById('mobile-menu-backdrop');
+        if (!mobileMenu) return;
         mobileMenu.classList.add('translate-x-full'); // Trượt ra
-        backdrop.classList.add('opacity-0');
-        setTimeout(() => {
-            backdrop.classList.add('hidden');
-        }, 300);
+        if (backdrop) {
+            backdrop.classList.add('opacity-0');
+            setTimeout(() => {
+                backdrop.classList.add('hidden');
+            }, 300);
+        }
         document.body.style.overflow = ''; // Mở khóa cuộn
     }
 
-    menuBtn.addEventListener('click', openMenu);
-    
-    if(closeBtn) closeBtn.addEventListener('click', closeMenu);
-    if(backdrop) backdrop.addEventListener('click', closeMenu);
+    // Dùng event delegation để hỗ trợ mở/đóng menu trên toàn bộ các trang (kể cả menu tiêm động)
+    document.addEventListener('click', (e) => {
+        if (e.target.closest('#mobile-menu-btn')) {
+            e.preventDefault();
+            openMenu();
+        } else if (e.target.closest('#close-mobile-menu') || e.target.closest('#mobile-menu-backdrop')) {
+            e.preventDefault();
+            closeMenu();
+        }
+    });
 }
 
 // --- 2. Xử lý Vuốt (Swipe) cho Slider Sản phẩm ---

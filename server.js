@@ -123,14 +123,51 @@ app.post('/api/v1/users/login', async (req, res) => {
 
         res.status(200).json({
             message: "Đăng nhập thành công!",
-            user: { id: user._id, name: user.name, email: user.email }
+            user: { id: user._id, name: user.name, email: user.email },
+            cart: Array.isArray(user.cart) ? user.cart : [],
+            favorites: Array.isArray(user.favorites) ? user.favorites : []
         });
     } catch (error) {
         console.error('LOGIN ERROR:', error);
         res.status(500).json({ message: "Lỗi server, vui lòng thử lại" });
     }
 });
+// --- API GIỎ HÀNG & YÊU THÍCH ---
+const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
 
+// Lấy giỏ hàng + yêu thích của user
+app.get('/api/v1/users/:id/data', async (req, res) => {
+    try {
+        if (!isValidId(req.params.id))
+            return res.status(400).json({ message: "ID không hợp lệ" });
+        const user = await User.findById(req.params.id).select('cart favorites');
+        if (!user) return res.status(404).json({ message: "Không tìm thấy tài khoản" });
+        res.json({ cart: user.cart || [], favorites: user.favorites || [] });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Lỗi server" });
+    }
+});
+
+// Lưu (ghi đè) giỏ hàng + yêu thích của user
+app.put('/api/v1/users/:id/data', async (req, res) => {
+    try {
+        if (!isValidId(req.params.id))
+            return res.status(400).json({ message: "ID không hợp lệ" });
+        const { cart, favorites } = req.body || {};
+        const update = {};
+        if (Array.isArray(cart)) update.cart = cart;
+        if (Array.isArray(favorites)) update.favorites = favorites;
+
+        const user = await User.findByIdAndUpdate(req.params.id, update, { new: true })
+            .select('cart favorites');
+        if (!user) return res.status(404).json({ message: "Không tìm thấy tài khoản" });
+        res.json({ cart: user.cart || [], favorites: user.favorites || [] });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Lỗi server" });
+    }
+});
 // ==========================================
 // KHỞI ĐỘNG SERVER
 // ==========================================

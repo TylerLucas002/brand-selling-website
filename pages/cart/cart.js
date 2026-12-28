@@ -262,6 +262,12 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // Lắng nghe sự kiện đồng bộ từ máy chủ (nếu có tài khoản)
+    window.addEventListener('nike:data-synced', () => {
+        rawCart = JSON.parse(localStorage.getItem('nike_cart')) || [];
+        renderCart();
+    });
+
     // --- INIT ---
     renderCart();
     fetchRecommendations();

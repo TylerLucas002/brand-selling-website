@@ -101,6 +101,13 @@
 
     <!-- Script Xử lý Logic gọi API -->
     <script>
+        // Nếu đã đăng nhập thì tự động chuyển về trang chủ
+        try {
+            if (localStorage.getItem('user')) {
+                window.location.replace('../../index.html');
+            }
+        } catch (e) {}
+
         const form = document.getElementById('loginForm');
         const alertBox = document.getElementById('authAlert');
         const alertText = document.getElementById('authAlertText');
@@ -146,7 +153,54 @@
                 const data = await response.json().catch(() => ({}));
 
                 if (response.ok) {
-                    localStorage.setItem('user', JSON.stringify(data.user));
+                    const user = data.user;
+                    const serverCart = Array.isArray(data.cart) ? data.cart : [];
+                    const serverFavs = Array.isArray(data.favorites) ? data.favorites : [];
+
+                    // 1. Lấy dữ liệu tạm từ giỏ hàng / yêu thích trước khi đăng nhập (guest)
+                    let localCart = [];
+                    let localFavs = [];
+                    try { localCart = JSON.parse(localStorage.getItem('nike_cart')) || []; } catch(e){}
+                    try { localFavs = JSON.parse(localStorage.getItem('nike_favorites')) || []; } catch(e){}
+
+                    // 2. Hợp nhất Yêu thích: Gộp các sản phẩm chưa có vào server
+                    const mergedFavs = [...serverFavs];
+                    localFavs.forEach(localItem => {
+                        const localId = String(localItem.id || localItem._id);
+                        if (!mergedFavs.some(f => String(f.id || f._id) === localId)) {
+                            mergedFavs.push(localItem);
+                        }
+                    });
+
+                    // 3. Hợp nhất Giỏ hàng: Ghép sản phẩm cùng ID & Size, cộng dồn số lượng
+                    const mergedCart = [...serverCart];
+                    localCart.forEach(localItem => {
+                        const localId = String(localItem.id || localItem._id);
+                        const localSize = localItem.size || 'N/A';
+                        const existing = mergedCart.find(c => String(c.id || c._id) === localId && (c.size || 'N/A') === localSize);
+                        if (existing) {
+                            existing.quantity = (parseInt(existing.quantity) || 1) + (parseInt(localItem.quantity) || 1);
+                        } else {
+                            mergedCart.push(localItem);
+                        }
+                    });
+
+                    // 4. Lưu lại tài khoản và danh sách đã hợp nhất vào localStorage
+                    localStorage.setItem('user', JSON.stringify(user));
+                    localStorage.setItem('nike_cart', JSON.stringify(mergedCart));
+                    localStorage.setItem('nike_favorites', JSON.stringify(mergedFavs));
+
+                    // 5. Cập nhật dữ liệu hợp nhất lên MongoDB
+                    try {
+                        await fetch(`http://localhost:5000/api/v1/users/${user.id}/data`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ cart: mergedCart, favorites: mergedFavs })
+                        });
+                    } catch (syncErr) {
+                        console.warn('Lỗi đồng bộ khi đăng nhập:', syncErr);
+                    }
+
                     showAlert('success', 'Đăng nhập thành công! Đang chuyển về trang chủ...');
                     redirecting = true;
                     setTimeout(() => { window.location.href = '../../index.html'; }, 700);

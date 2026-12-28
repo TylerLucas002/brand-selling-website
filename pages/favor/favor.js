@@ -417,6 +417,12 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    // Lắng nghe sự kiện đồng bộ từ máy chủ (nếu có tài khoản)
+    window.addEventListener('nike:data-synced', () => {
+        currentItems = getFavorites();
+        renderItems(currentItems);
+    });
+
     // --- INIT ---
     updateNavCartCount();
     updateNavFavCount();
